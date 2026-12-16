@@ -1,0 +1,33 @@
+{
+  "name": "YearLog - Personal Memory Companion",
+  "short_name": "YearLog",
+  "description": "A gentle, empathetic digital diary for strengthening memory connections. Completely private and offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#dc2626",
+  "background_color": "#ffffff",
+  "lang": "en-US",
+  "icons": [
+    {
+      "src": "ylg.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "ylg.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Add New Entry",
+      "url": "./?action=new-entry",
+      "description": "Quickly add a new memory entry"
+    }
+  ]
+}

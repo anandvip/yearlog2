@@ -1,0 +1,2715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>YearLog - Personal Memory Companion</title>
+    <meta name="description" content="A gentle, empathetic digital diary for strengthening memory connections. Completely private and offline.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#dc2626">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="YearLog">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="ylg.png">
+    <link rel="icon" type="image/png" href="ylg.png">
+    <style>
+        /* General Resets and Body Styling */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            line-height: 1.4;
+            background-color: white;
+            color: black;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 70px; /* Space for fixed footer */
+        }
+
+        /* Layout Structure */
+        .container {
+            display: flex;
+            flex-direction: column;
+            min-height: calc(100vh - 70px);
+            flex: 1;
+        }
+
+        .content-wrapper {
+            display: flex;
+            flex: 1;
+        }
+
+        .red-line {
+            width: 2px;
+            background-color: red;
+            flex-shrink: 0;
+        }
+
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            padding: 20px 20px 20px 30px;
+            background-color: white;
+            border-bottom: 0.5pt solid #22c55e;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            position: relative;
+            transition: border-color 0.3s ease;
+        }
+
+        .header.offline {
+            border-bottom-color: #ef4444;
+        }
+
+        .search-trigger {
+            color: red;
+            font-weight: bold;
+            margin-left: -10px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 3px;
+            transition: background-color 0.2s ease;
+            user-select: none;
+            position: relative;
+        }
+
+        .search-trigger:hover {
+            background-color: #f5f5f5;
+        }
+
+        .search-trigger::before {
+            content: "⬅";
+            color: #999;
+            font-size: 12px;
+            margin-right: 2px;
+            opacity: 0.7;
+        }
+
+        .search-trigger::after {
+            content: "Swipe right or click to search!";
+            position: absolute;
+            top: -30px;
+            left: 0;
+            background: #333;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+        }
+
+        .search-trigger:hover::after {
+            opacity: 1;
+        }
+
+        .header .date-info {
+            font-size: 14px;
+            color: #333;
+        }
+
+        .year-name-edit {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            color: #333;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 2px;
+            transition: all 0.2s ease;
+        }
+
+        .year-name-edit:hover {
+            background-color: #f5f5f5;
+        }
+
+        .year-name-edit:focus {
+            background-color: #f9f9f9;
+            border: 0.5pt solid #ccc;
+            outline: none;
+        }
+
+        /* PWA Install Button */
+        .install-button {
+            background: #dc2626;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            cursor: pointer;
+            border-radius: 3px;
+            transition: background-color 0.2s;
+            display: none;
+        }
+
+        .install-button:hover {
+            background-color: #b91c1c;
+        }
+
+        .install-button.show {
+            display: inline-block;
+        }
+
+        /* Settings Panel */
+        .settings-trigger {
+            margin-left: auto;
+            cursor: pointer;
+            font-size: 2rem;
+            color: #666;
+            transition: color 0.2s ease;
+            padding: 8px;
+            border-radius: 3px;
+            user-select: none;
+        }
+
+        .settings-trigger:hover {
+            color: #333;
+            background-color: #f5f5f5;
+        }
+
+        .settings-panel {
+            position: absolute;
+            top: 100%;
+            right: 20px;
+            background: white;
+            border: 0.5pt solid #ccc;
+            border-radius: 4px;
+            padding: 15px;
+            min-width: 300px;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(-10px);
+            visibility: hidden;
+            transition: all 0.3s ease;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .settings-panel.show {
+            opacity: 1;
+            transform: translateY(0);
+            visibility: visible;
+        }
+
+        .settings-option {
+            padding: 8px 0;
+            border-bottom: 0.5pt solid #eee;
+            cursor: pointer;
+            font-size: 12px;
+            color: #444;
+            transition: color 0.2s ease;
+        }
+
+        .settings-option:last-child {
+            border-bottom: none;
+        }
+
+        .settings-option:hover {
+            color: #000;
+        }
+
+        .settings-option.danger {
+            color: #dc2626;
+        }
+
+        .settings-option.danger:hover {
+            color: #991b1b;
+        }
+
+        /* Search Panel */
+        .search-panel {
+            position: fixed;
+            top: 0;
+            left: -400px;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            border-right: 0.5pt solid #ccc;
+            z-index: 1500;
+            transition: left 0.3s ease, transform 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .search-panel.show {
+            left: 0;
+        }
+
+        .search-panel-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 1400;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .search-panel-backdrop.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .search-header {
+            padding: 20px;
+            border-bottom: 0.5pt solid #eee;
+            background: #f9f9f9;
+            position: relative;
+        }
+
+        .search-hint {
+            position: absolute;
+            bottom: 5px;
+            right: 15px;
+            font-size: 10px;
+            color: #999;
+            font-style: italic;
+            display: none;
+        }
+
+        .search-input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 45px;
+            color: #666;
+            font-size: 16px;
+            z-index: 1;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 10px 10px 10px 35px;
+            border: 0.5pt solid #ccc;
+            border-radius: 3px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s ease;
+            margin-left: 8px;
+        }
+
+        .search-input:focus {
+            border-color: #666;
+        }
+
+        .search-close {
+            display: none;
+        }
+
+        .search-back-btn {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 16px;
+            padding: 8px;
+            margin-right: 8px;
+            border-radius: 3px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-back-btn:hover {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .search-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+        }
+
+        .search-stats {
+            padding: 10px 20px;
+            font-size: 12px;
+            color: #666;
+            border-bottom: 0.5pt solid #eee;
+            background: #f9f9f9;
+        }
+
+        /* Year Overview Styles */
+        .year-overview {
+            padding: 20px;
+            border-bottom: 0.5pt solid #eee;
+        }
+
+        .year-overview h3 {
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .month-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .month-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            font-size: 11px;
+            color: #555;
+            border-bottom: 0.5pt solid #f0f0f0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 3px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .month-stat:hover {
+            background: #f9f9f9;
+            color: #333;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .month-stat.expanded {
+            background: #f0f8ff;
+            border-left: 3px solid #3b82f6;
+            color: #1d4ed8;
+        }
+
+        .month-stat.expanded::after {
+            content: "▲";
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #3b82f6;
+            font-size: 10px;
+        }
+
+        .month-stat:not(.expanded)::after {
+            content: "▼";
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            font-size: 10px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .month-stat:hover:not(.expanded)::after {
+            opacity: 1;
+        }
+
+        .month-entries {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease;
+            background: #f8fafc;
+            border-radius: 0 0 3px 3px;
+        }
+
+        .month-entries.show {
+            max-height: 300px;
+            border-top: 0.5pt solid #e2e8f0;
+        }
+
+        .month-entry-item {
+            padding: 8px 12px;
+            border-bottom: 0.5pt solid #f1f5f9;
+            cursor: pointer;
+            font-size: 10px;
+            color: #666;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .month-entry-item:last-child {
+            border-bottom: none;
+        }
+
+        .month-entry-item:hover {
+            background: #e2e8f0;
+            color: #374151;
+            transform: translateX(4px);
+        }
+
+        .month-entry-title {
+            font-weight: bold;
+            color: #374151;
+            font-size: 11px;
+        }
+
+        .month-entry-date {
+            font-size: 9px;
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        .month-name {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .month-count {
+            color: #666;
+            font-weight: bold;
+        }
+
+        /* Recent Entries Styles */
+        .recent-entries {
+            padding: 20px;
+        }
+
+        .recent-entries h3 {
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .recent-entry-item {
+            padding: 8px 0;
+            border-bottom: 0.5pt solid #f0f0f0;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .recent-entry-item:hover {
+            background: #f9f9f9;
+            margin: 0 -20px;
+            padding: 8px 20px;
+        }
+
+        .recent-entry-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 2px;
+            font-size: 12px;
+        }
+
+        .recent-entry-date {
+            color: #999;
+            font-size: 10px;
+            font-style: italic;
+        }
+
+        /* Search Results Styles */
+        .year-group {
+            border-bottom: 0.5pt solid #eee;
+        }
+
+        .year-header {
+            padding: 15px 20px;
+            background: #f5f5f5;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            color: #333;
+            transition: background-color 0.2s ease;
+        }
+
+        .year-header:hover {
+            background: #eeeeee;
+        }
+
+        .year-toggle {
+            color: #666;
+            transition: transform 0.2s ease;
+        }
+
+        .year-group.collapsed .year-toggle {
+            transform: rotate(-90deg);
+        }
+
+        .year-results {
+            display: block;
+            transition: all 0.3s ease;
+        }
+
+        .year-group.collapsed .year-results {
+            display: none;
+        }
+
+        .search-result-item {
+            padding: 12px 20px;
+            border-bottom: 0.5pt solid #f0f0f0;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .search-result-item:hover {
+            background: #f9f9f9;
+        }
+
+        .search-result-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 4px;
+            font-size: 13px;
+        }
+
+        .search-result-snippet {
+            color: #666;
+            font-size: 11px;
+            line-height: 1.3;
+            margin-bottom: 4px;
+        }
+
+        .search-result-date {
+            color: #999;
+            font-size: 10px;
+            font-style: italic;
+        }
+
+        .search-highlight {
+            background: #ffeb3b;
+            color: #333;
+            padding: 1px 2px;
+            border-radius: 2px;
+        }
+
+        .no-results {
+            padding: 40px 20px;
+            text-align: center;
+            color: #666;
+            font-size: 12px;
+            font-style: italic;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        /* Search Panel Responsive */
+        @media (max-width: 600px) {
+            .search-panel {
+                width: 100vw;
+                left: -100vw;
+            }
+
+            .search-panel.show {
+                left: 0;
+            }
+
+            .search-header {
+                padding: 15px;
+            }
+
+            .search-content {
+                padding-bottom: 80px;
+            }
+
+            .year-overview, .recent-entries {
+                padding: 15px;
+            }
+
+            .month-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .search-close {
+                top: 12px;
+                right: 12px;
+                width: 35px;
+                height: 35px;
+                font-size: 20px;
+            }
+
+            .search-back-btn {
+                font-size: 18px;
+                padding: 10px;
+            }
+
+            .search-hint {
+                display: block;
+            }
+        }
+
+        /* Main Content & Entries */
+        .main {
+            flex: 1;
+            padding: 30px 20px 30px 30px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .entry {
+            margin-bottom: 25px;
+            line-height: 1.2;
+            position: relative;
+            border: 0.5pt solid transparent;
+            border-radius: 3px;
+            transition: border-color 0.2s ease;
+        }
+
+        .entry:hover {
+            border-color: #eee;
+        }
+
+        .entry-description-container {
+            margin-bottom: 5px;
+        }
+
+        .entry-editable {
+            border: none;
+            background: transparent;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: inherit;
+            color: inherit;
+            width: 100%;
+            resize: none;
+            outline: none;
+            line-height: inherit;
+        }
+
+        .entry-editable:focus {
+            background-color: #f9f9f9;
+            border: 0.5pt solid #ccc;
+            padding: 2px;
+        }
+
+        .entry-title-wrapper {
+            position: relative;
+            margin-bottom: 5px;
+        }
+
+        .entry-title-wrapper::before {
+            content: "|";
+            color: red;
+            font-weight: bold;
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-family: 'Courier New', Courier, monospace;
+            z-index: 1;
+        }
+
+        .entry-title-edit {
+            font-weight: bold;
+            padding-left: 15px;
+            width: 100%;
+        }
+
+        .entry-description-edit {
+            color: #444;
+            margin-bottom: 8px;
+            min-height: 20px;
+        }
+
+        .entry-description-rendered {
+            color: #444;
+            margin-bottom: 8px;
+            min-height: 20px;
+            cursor: pointer;
+            padding: 2px;
+            border-radius: 2px;
+            transition: background-color 0.2s ease;
+        }
+
+        .entry-description-rendered:hover {
+            background-color: #f9f9f9;
+        }
+
+        /* Print and Delete Buttons - placed directly under description */
+        .entry-print-btn, .entry-delete-btn {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 4px 8px;
+            font-family: 'Courier New', Courier, monospace;
+            line-height: 1;
+            transition: color 0.2s ease, background-color 0.2s ease;
+            border-radius: 3px;
+            margin-right: 8px;
+            opacity: 0.7;
+            transition: opacity 0.2s ease;
+        }
+
+        .entry:hover .entry-print-btn,
+        .entry:hover .entry-delete-btn {
+            opacity: 1;
+        }
+
+        .entry-print-btn:hover {
+            color: #333;
+            background-color: #f5f5f5;
+        }
+
+        .entry-delete-btn {
+            color: #dc2626;
+        }
+
+        .entry-delete-btn:hover {
+            color: #991b1b;
+            background-color: #fef2f2;
+        }
+
+        /* Markdown Styles */
+        .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+            margin: 10px 0 5px 0;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .markdown-content h1 { font-size: 18px; }
+        .markdown-content h2 { font-size: 16px; }
+        .markdown-content h3 { font-size: 14px; }
+
+        .markdown-content blockquote {
+            margin: 10px 0;
+            padding-left: 15px;
+            border-left: 3px solid #ddd;
+            color: #666;
+            font-style: italic;
+        }
+
+        .markdown-content strong {
+            font-weight: bold;
+        }
+
+        .markdown-content em {
+            font-style: italic;
+        }
+
+        .markdown-content a {
+            color: #0066cc;
+            text-decoration: underline;
+        }
+
+        .markdown-content a:hover {
+            color: #004499;
+        }
+
+        .markdown-content code {
+            background: #f5f5f5;
+            padding: 1px 3px;
+            border-radius: 2px;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .entry-timestamp {
+            font-size: 10px;
+            color: #999;
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        /* Fixed Footer */
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: white;
+            border-top: 1px solid #eee;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #666;
+            z-index: 100;
+            height: 70px;
+        }
+
+        .footer-left {
+            display: flex;
+            align-items: center;
+        }
+
+        .footer-logo {
+            height: 40px;
+            opacity: 0.6;
+            transition: opacity 0.2s ease;
+        }
+
+        .footer-logo:hover {
+            opacity: 1;
+        }
+
+        .footer-center {
+            display: flex;
+            justify-content: center;
+            flex: 1;
+        }
+
+        .add-button {
+            display: inline-block;
+            font-size: 32px;
+            cursor: pointer;
+            color: #666;
+            transition: color 0.2s;
+            padding: 5px 15px;
+            border-radius: 50%;
+            line-height: 1;
+        }
+
+        .add-button:hover {
+            color: #000;
+            background-color: #f5f5f5;
+        }
+
+        .footer-right {
+            display: flex;
+            align-items: center;
+        }
+
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            bottom: 90px;
+            left: 20px;
+            background: white;
+            border: 0.5pt solid;
+            padding: 12px 16px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            z-index: 2001;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            max-width: 300px;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.success {
+            border-color: #22c55e;
+            color: #444;
+        }
+
+        .toast.error {
+            border-color: #ef4444;
+            color: #444;
+        }
+
+        .toast.info {
+            border-color: #3b82f6;
+            color: #444;
+        }
+
+        /* Confirmation Backdrop */
+        .confirmation-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 2001;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .confirmation-backdrop.show {
+            opacity: 1;
+        }
+
+        /* Confirmation Toast */
+        .confirmation-toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border: 0.5pt solid #ef4444;
+            border-radius: 4px;
+            padding: 20px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            z-index: 2002;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.9);
+            transition: all 0.3s ease;
+            max-width: 400px;
+            min-width: 300px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .confirmation-toast.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .confirmation-message {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .confirmation-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .confirmation-btn {
+            padding: 6px 12px;
+            border: 0.5pt solid #666;
+            background: white;
+            color: #333;
+            cursor: pointer;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 11px;
+            transition: all 0.2s ease;
+        }
+
+        .confirmation-btn:hover {
+            background-color: #f5f5f5;
+        }
+
+        .confirmation-btn.danger {
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        .confirmation-btn.danger:hover {
+            background-color: #fef2f2;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border: 2px solid #333;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            font-family: 'Courier New', Courier, monospace;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+            background: none;
+            border: none;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            font-size: 18px;
+            color: #333;
+        }
+
+        .modal-logo {
+            display: block;
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px auto;
+            opacity: 0.8;
+        }
+
+        .modal-content h3 {
+            margin: 20px 0 10px 0;
+            font-size: 14px;
+            color: #444;
+        }
+
+        .modal-content p {
+            margin-bottom: 15px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #555;
+        }
+
+        .modal-content ul {
+            margin: 10px 0 15px 20px;
+        }
+
+        .modal-content li {
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #555;
+        }
+
+        .modal-content code {
+            background: #f5f5f5;
+            padding: 1px 3px;
+            border-radius: 2px;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .privacy-highlight {
+            background-color: #f0f8ff;
+            border: 1px solid #3b82f6;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .privacy-highlight strong {
+            color: #1d4ed8;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                padding: 0;
+                background: white;
+            }
+            
+            .header, .footer, .settings-panel, .modal, .toast, .confirmation-toast {
+                display: none !important;
+            }
+            
+            .content-wrapper {
+                flex-direction: column;
+            }
+            
+            .red-line {
+                display: none;
+            }
+            
+            .main {
+                max-width: none;
+                padding: 20px;
+            }
+            
+            .entry {
+                break-inside: avoid;
+                margin-bottom: 30px;
+                border: 1px solid #ccc;
+                padding: 15px;
+            }
+            
+            .entry-print-btn, .entry-delete-btn {
+                display: none !important;
+            }
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 600px) {
+            body {
+                padding-bottom: 80px;
+            }
+
+            .container {
+                min-height: calc(100vh - 80px);
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+                padding: 15px 15px 15px 25px;
+            }
+
+            .settings-trigger {
+                position: absolute;
+                top: 15px;
+                right: 15px;
+                margin-left: 0;
+            }
+
+            .install-button {
+                position: absolute;
+                top: 15px;
+                right: 60px;
+                font-size: 10px;
+                padding: 6px 8px;
+            }
+
+            .settings-panel {
+                right: 15px;
+                left: 15px;
+                min-width: auto;
+            }
+            
+            .main {
+                padding: 20px 15px 20px 25px;
+            }
+            
+            .footer {
+                padding: 12px 15px;
+                height: 80px;
+            }
+
+            .footer-logo {
+                height: 32px;
+            }
+
+            .add-button {
+                font-size: 28px;
+                padding: 8px 12px;
+            }
+
+            .toast {
+                bottom: 95px;
+                left: 15px;
+                right: 15px;
+                max-width: none;
+            }
+
+            .confirmation-toast {
+                max-width: 90%;
+                min-width: 280px;
+                margin: 20px;
+                font-size: 13px;
+                padding: 18px;
+            }
+
+            .confirmation-buttons {
+                gap: 8px;
+            }
+
+            .confirmation-btn {
+                padding: 8px 16px;
+                font-size: 12px;
+            }
+
+            .red-line {
+                width: 1.5px;
+            }
+
+            .modal-content {
+                padding: 20px;
+                margin: 20px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .footer-logo {
+                height: 24px;
+            }
+
+            .add-button {
+                font-size: 24px;
+            }
+        }
+
+        /* ===== YearLog 2 additions ===== */
+        button { font-family: inherit; }
+
+        .search-trigger {
+            background: none;
+            border: 0.5pt solid #dc2626;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            margin-left: 0;
+            padding: 5px 10px;
+        }
+        .search-trigger::before, .search-trigger::after { content: none; }
+
+        .date-line {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 18px;
+            align-items: center;
+        }
+
+        .settings-trigger {
+            background: none;
+            border: 0.5pt solid #ccc;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            color: #444;
+            padding: 6px 10px;
+        }
+
+        .storage-warning {
+            background: #fef2f2;
+            border-bottom: 1px solid #ef4444;
+            color: #991b1b;
+            padding: 10px 20px;
+            font-size: 12px;
+        }
+
+        .empty-list {
+            color: #888;
+            font-size: 13px;
+            font-style: italic;
+            padding: 20px 0;
+        }
+
+        .entry-placeholder { color: #aaa; font-style: italic; }
+
+        .entry-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .entry-print-btn, .entry-delete-btn {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-right: 0;
+            padding: 6px 8px;
+        }
+        .entry-delete-btn {
+            border: 0.5pt solid #f3b4b4;
+            margin-left: auto;
+        }
+        .entry-highlight { background-color: #fff3cd !important; transition: background-color 0.3s ease; }
+
+        .month-entries.show {
+            max-height: none;
+            overflow: visible;
+        }
+
+        /* Earlier years */
+        .prev-years-title {
+            font-size: 14px;
+            color: #333;
+            font-weight: bold;
+            padding: 16px 20px 8px;
+        }
+        .prev-year-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+            background: #f7f7f7;
+            border-top: 1px solid #e5e7eb;
+            border-bottom: 1px solid #e5e7eb;
+            user-select: none;
+            transition: background 0.2s ease;
+        }
+        .prev-year-header:hover { background: #eff6ff; color: #1d4ed8; }
+        .prev-year-header.expanded { background: #eff6ff; color: #1d4ed8; border-left: 3px solid #3b82f6; }
+        .prev-year-toggle { font-size: 11px; color: #999; transition: transform 0.25s ease; }
+        .prev-year-header.expanded .prev-year-toggle { transform: rotate(180deg); color: #3b82f6; }
+        .prev-year-months { display: none; }
+        .prev-year-months.show { display: block; }
+        .prev-year-entry-count { font-size: 11px; font-weight: 400; color: #9ca3af; margin-left: 6px; }
+        .prev-month-stats { padding: 12px 20px 4px; }
+
+        .search-back-btn { font-size: 14px; color: #444; white-space: nowrap; }
+        .search-icon { left: auto; position: static; margin-left: 4px; }
+        .search-input { padding-left: 10px; }
+
+        [role="button"]:focus-visible, button:focus-visible, input:focus-visible {
+            outline: 2px solid #3b82f6;
+            outline-offset: 1px;
+        }
+
+        /* Toasts: top centre, small, never over the lower part of the browse list */
+        #toast-container {
+            position: fixed;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2100;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+            max-width: 92vw;
+        }
+        .toast {
+            position: static;
+            bottom: auto;
+            left: auto;
+            padding: 8px 12px;
+            transform: translateY(-10px);
+            max-width: 92vw;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .toast.show { transform: translateY(0); }
+
+        .add-button { background: none; border: none; font-family: 'Courier New', Courier, monospace; }
+
+        @media (max-width: 600px) {
+            .header {
+                flex-direction: row;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px 10px;
+                padding: 10px 12px 10px 18px;
+            }
+            .date-line { gap: 2px 10px; flex: 1 1 auto; }
+            .header .date-info { font-size: 12px; }
+            .settings-trigger {
+                position: static;
+                margin-left: auto;
+                font-size: 12px;
+                padding: 5px 8px;
+            }
+            .install-button { position: static; }
+            .year-name-edit { font-size: 13px; max-width: 60%; }
+            .search-trigger { font-size: 12px; padding: 5px 8px; }
+            .prev-years-title { padding: 14px 15px 8px; }
+            .prev-year-header { padding: 12px 15px; }
+            .prev-month-stats { padding: 10px 15px 4px; }
+            .month-stat { padding: 10px 8px; font-size: 12px; }
+            .toast { max-width: 92vw; right: auto; }
+        }
+    </style>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header" id="header">
+            <button type="button" class="search-trigger" onclick="app.toggleSearch()" title="Browse and search your memories" aria-label="Browse and search">Search</button>
+            <div class="date-line">
+                <span class="date-info" id="day-of-year"></span>
+                <span class="date-info" id="days-left"></span>
+                <span class="date-info" id="week-number"></span>
+                <span class="date-info" id="current-date"></span>
+            </div>
+            <input type="text" class="year-name-edit" id="year-name"
+                   placeholder="Click to name your year" aria-label="Year name"
+                   onblur="app.saveYearName(this.value)" title="Click to customize your year">
+
+            <button type="button" class="install-button" id="install-button" onclick="app.installPWA()">Install App</button>
+            <button type="button" class="settings-trigger" onclick="app.toggleSettings()" title="Settings" aria-label="Settings" aria-haspopup="true">Settings</button>
+
+            <div class="settings-panel" id="settings-panel">
+                <div class="settings-option" role="button" tabindex="0" onclick="app.showAboutModal()">About This Tool</div>
+                <div class="settings-option" role="button" tabindex="0" onclick="app.exportYearArchive()">Export Year Archive (HTML)</div>
+                <div class="settings-option" role="button" tabindex="0" onclick="app.exportToCSV()">Export as CSV</div>
+                <div class="settings-option" role="button" tabindex="0" onclick="app.triggerImport()">Import CSV
+                    <input type="file" id="csv-import" class="file-input" accept=".csv,text/csv" onchange="app.importFromCSV(event)">
+                </div>
+                <div class="settings-option danger" role="button" tabindex="0" onclick="app.clearAllEntries()">Clear All Entries</div>
+            </div>
+        </div>
+
+        <div id="storage-warning" class="storage-warning" hidden></div>
+
+        <!-- Main Content -->
+        <div class="content-wrapper">
+            <div class="red-line"></div>
+            <div class="content-area">
+                <main class="main">
+                    <div id="entries-container"></div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fixed Footer -->
+    <footer class="footer">
+        <div class="footer-left">
+            <img src="ylg.png" alt="YearLog Logo" class="footer-logo">
+        </div>
+        <div class="footer-center">
+            <button type="button" class="add-button" onclick="app.addNewEntry()" title="Add new entry (Ctrl+Enter)" aria-label="Add new entry">+</button>
+        </div>
+        <div class="footer-right">
+            <span>© <span id="current-year"></span></span>
+        </div>
+    </footer>
+
+    <!-- Search Panel -->
+    <div class="search-panel-backdrop" id="search-backdrop" onclick="app.closeSearch()"></div>
+    <div class="search-panel" id="search-panel" aria-label="Browse and search">
+        <div class="search-header">
+            <div class="search-input-wrapper">
+                <button type="button" class="search-back-btn" onclick="app.closeSearch()" title="Back" aria-label="Back">‹ Back</button>
+                <span class="search-icon" aria-hidden="true">🔍</span>
+                <input type="text" class="search-input" id="search-input"
+                       placeholder="Search your memories..." aria-label="Search your memories"
+                       oninput="app.performSearch(this.value)">
+            </div>
+            <div class="search-hint">Swipe left to close</div>
+        </div>
+
+        <div class="search-content" id="search-content">
+            <div id="default-content">
+                <!-- Current-year overview -->
+                <div class="year-overview" id="year-overview">
+                    <h3 id="year-overview-title">Year Overview</h3>
+                    <div class="month-stats" id="month-stats"></div>
+                </div>
+
+                <!-- Previous years (newest first) -->
+                <div id="prev-years-section"></div>
+
+                <!-- Recent Entries -->
+                <div class="recent-entries" id="recent-entries">
+                    <h3>Recent Entries (Last 15)</h3>
+                    <div id="recent-entries-list"></div>
+                </div>
+            </div>
+
+            <!-- Search Results -->
+            <div class="search-stats" id="search-stats" style="display: none;"></div>
+            <div class="search-results" id="search-results" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- About Modal -->
+    <div class="modal" id="about-modal" role="dialog" aria-modal="true" aria-label="About YearLog">
+        <div class="modal-content">
+            <button type="button" class="modal-close" onclick="app.closeAboutModal()" aria-label="Close">×</button>
+            <img src="ylg.png" alt="YearLog Logo" class="modal-logo">
+            <h2>YearLog - Your Personal Memory Companion</h2>
+
+            <div class="privacy-highlight">
+                <strong>🔒 Complete Privacy &amp; Offline Use</strong>
+                <p>YearLog works entirely offline and stores all your data locally in your browser. Nothing is sent to any servers. Your memories stay private and under your complete control.</p>
+            </div>
+
+            <h3>Philosophy</h3>
+            <p>YearLog is designed as a gentle, empathetic tool for individuals working to strengthen their memory connections. The app emphasizes minimal friction and encouraging progress.</p>
+
+            <h3>Progressive Web App Features</h3>
+            <ul>
+                <li><strong>Install as App:</strong> Click "Install App" to add YearLog to your device home screen.</li>
+                <li><strong>Offline First:</strong> Works offline once it has been opened online.</li>
+                <li><strong>Fast Loading:</strong> Instant startup with cached resources.</li>
+                <li><strong>Cross-Platform:</strong> Works on mobile, tablet, and desktop devices.</li>
+            </ul>
+
+            <h3>Key Features</h3>
+            <ul>
+                <li><strong>In-place editing:</strong> Click anywhere to edit - no complex forms.</li>
+                <li><strong>Enhanced search:</strong> Tap "Search" to browse the year overview, earlier years and recent entries, or to search all years. Close with Back, the backdrop, Escape, or swipe left on mobile.</li>
+                <li><strong>Earlier years:</strong> Below the current year's overview, each earlier year with entries is listed. Tap a year to see its months, tap a month to see its entries, then tap an entry to jump to it.</li>
+                <li><strong>Month Navigation:</strong> Tap any month in the search panel to see all entries for that month, then tap an entry to jump to it.</li>
+                <li><strong>Markdown support:</strong> Use <code>**bold**</code>, <code>*italic*</code>, <code># headings</code>, <code>&gt; quotes</code>, and <code>[links](url)</code>.</li>
+                <li><strong>Visual timeline:</strong> Red line shows your memory progression.</li>
+                <li><strong>Auto-save:</strong> Changes save when you click away.</li>
+                <li><strong>Print entries:</strong> Print individual entries with the Print button for your filing system.</li>
+                <li><strong>Year Archives:</strong> Export a self-contained HTML file for the current year.</li>
+                <li><strong>Data Portability:</strong> Import/export using standard CSV format, including entries with several paragraphs.</li>
+                <li><strong>Keyboard Shortcuts:</strong> Use Ctrl+Enter to quickly add new entries, Ctrl+F to search.</li>
+            </ul>
+
+            <h3>Markdown Examples</h3>
+            <ul>
+                <li><code>**This text is bold**</code> → <strong>This text is bold</strong></li>
+                <li><code>*This text is italic*</code> → <em>This text is italic</em></li>
+                <li><code># Big heading</code> → Large heading</li>
+                <li><code>&gt; This is a quote</code> → Indented quote block</li>
+                <li><code>[Visit Google](https://google.com)</code> → Clickable link</li>
+            </ul>
+
+            <p style="margin-top: 20px; font-style: italic; color: #666;">Built with love for those working to strengthen their memory connections. You're doing great. 💚</p>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" aria-live="polite"></div>
+
+    <!-- Confirmation Toast Container -->
+    <div id="confirmation-container"></div>
+    <script>
+    /*
+     * YearLog 2 - plain HTML5 redo of YearLog.
+     * Storage is unchanged: localStorage 'yearlog_entries' (array of {id, title, description, timestamp, ...})
+     * and 'yearlog_year_name'. Entries are only ever written by a user action (add, edit, delete,
+     * import, clear). Loading the page never writes, migrates or clears anything.
+     */
+    const app = {
+        // --- STATE ---
+        entries: [],
+        yearName: '',
+        deferredPrompt: null,
+        editingEntry: null,
+        searchOpen: false,
+        searchResults: [],
+        monthExpanded: {},
+        prevYearExpanded: {},
+        prevMonthExpanded: {},
+        storageKey: 'yearlog_entries',
+        yearNameKey: 'yearlog_year_name',
+        storageReadable: true,     // false if saved data exists but can't be read; saves are then refused
+        pendingConfirmation: null,
+
+        MONTHS: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+
+        // --- HELPERS ---
+        escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        },
+
+        entryYear(entry) {
+            const d = new Date(entry && entry.timestamp);
+            return isNaN(d.getTime()) ? null : d.getFullYear();
+        },
+
+        // Date shown in lists: "Dec 16", or "Dec 16, 2025" when the entry is not from the current year.
+        shortDate(entry) {
+            const d = new Date(entry.timestamp);
+            if (isNaN(d.getTime())) return '';
+            const opts = { month: 'short', day: 'numeric' };
+            if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+            return d.toLocaleDateString('en-US', opts);
+        },
+
+        plural(n, word) {
+            return n + ' ' + word + (n === 1 ? '' : 's');
+        },
+
+        // --- MARKDOWN PARSER (escapes HTML first, then applies the same markdown as before) ---
+        parseMarkdown(text) {
+            if (!text) return '';
+            let s = this.escapeHtml(text);
+            // Links: only http(s), mailto and relative URLs become links.
+            s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, url) => {
+                const decoded = url.replace(/&amp;/g, '&');
+                const ok = /^(https?:\/\/|mailto:)/i.test(decoded) || /^[^:]*$/.test(decoded) || /^\.{0,2}\//.test(decoded);
+                if (!ok) return m;
+                return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+            });
+            return s
+                .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+                .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+                .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/^&gt; (.*$)/gm, '<blockquote>$1</blockquote>')
+                .replace(/\n/g, '<br>');
+        },
+
+        // --- DATA PERSISTENCE ---
+        loadFromStorage() {
+            this.storageReadable = true;
+            let raw = null;
+            try {
+                raw = localStorage.getItem(this.storageKey);
+            } catch (error) {
+                console.error('Error reading storage:', error);
+                this.storageReadable = false;
+                this.entries = [];
+            }
+            if (this.storageReadable) {
+                if (raw === null) {
+                    // Nothing saved yet (fresh browser): show the welcome entries in memory only.
+                    // They are written to storage only if the user later changes something.
+                    this.entries = this.welcomeEntries();
+                } else {
+                    try {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) {
+                            this.entries = parsed;
+                        } else {
+                            throw new Error('Saved entries are not a list');
+                        }
+                    } catch (error) {
+                        // Saved data exists but can't be read. Never overwrite it.
+                        console.error('Error parsing saved entries:', error);
+                        this.storageReadable = false;
+                        this.entries = [];
+                    }
+                }
+            }
+
+            try {
+                const yearNameData = localStorage.getItem(this.yearNameKey);
+                this.yearName = yearNameData ? yearNameData : new Date().getFullYear().toString();
+            } catch (error) {
+                this.yearName = new Date().getFullYear().toString();
+            }
+
+            const warn = document.getElementById('storage-warning');
+            if (!this.storageReadable) {
+                warn.hidden = false;
+                warn.textContent = 'Your saved entries could not be read, so nothing is shown and saving is turned off to protect them. Please do not clear your browser data; the saved data is still there.';
+            } else {
+                warn.hidden = true;
+            }
+        },
+
+        welcomeEntries() {
+            const now = Date.now();
+            return [
+                {
+                    id: now - 3000,
+                    title: 'Welcome to YearLog',
+                    description: 'This is your personal memory companion. Click on any text to **edit** it. Use *markdown* for formatting!\n\n> Try adding your first memory below.',
+                    timestamp: new Date(now).toISOString()
+                },
+                {
+                    id: now - 2000,
+                    title: 'Markdown Example',
+                    description: 'You can use **bold text**, *italic text*, and even [links](https://example.com)!\n\n# This is a heading\n> This is a quote\n\nClick on this text to edit it and see how it works!',
+                    timestamp: new Date(now - 86400000).toISOString()
+                },
+                {
+                    id: now - 1000,
+                    title: 'Search Features',
+                    description: 'Tap Search to open the browse panel. You can:\n\n- View your year overview\n- Open earlier years below it\n- **Click on months** to expand entries\n- Search through all your memories',
+                    timestamp: new Date(now - 2 * 86400000).toISOString()
+                }
+            ];
+        },
+
+        // Writes entries. Returns true if saved. Refuses if saved data was unreadable at load.
+        saveToStorage() {
+            if (!this.storageReadable) {
+                this.showToast('Saving is off because your saved data could not be read.', 'error');
+                return false;
+            }
+            try {
+                localStorage.setItem(this.storageKey, JSON.stringify(this.entries));
+                return true;
+            } catch (error) {
+                console.error('Error saving to storage:', error);
+                this.showToast('Error saving data. Changes may be lost.', 'error');
+                return false;
+            }
+        },
+
+        // --- INIT ---
+        init() {
+            this.loadFromStorage();
+            this.monthExpanded = {};
+            this.updateDateInfo();
+            this.loadYearName();
+            this.renderEntries();
+            setInterval(() => this.updateDateInfo(), 60000);
+            this.addEventListeners();
+            this.initPWA();
+            this.updateOnlineStatus();
+
+            // Install shortcut "Add New Entry" (?action=new-entry)
+            try {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('action') === 'new-entry' && this.storageReadable) {
+                    this.addNewEntry();
+                    history.replaceState(null, '', window.location.pathname);
+                }
+            } catch (e) { /* ignore */ }
+        },
+
+        initPWA() {
+            // Service worker only on http(s), and only within this folder (relative path).
+            if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('sw.js').catch((error) => {
+                        console.warn('[App] ServiceWorker registration failed:', error);
+                    });
+                });
+            }
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                this.deferredPrompt = e;
+                document.getElementById('install-button').classList.add('show');
+            });
+            window.addEventListener('appinstalled', () => {
+                this.deferredPrompt = null;
+                document.getElementById('install-button').classList.remove('show');
+                this.showToast('YearLog installed successfully!', 'success');
+            });
+            window.addEventListener('online', () => this.updateOnlineStatus());
+            window.addEventListener('offline', () => this.updateOnlineStatus());
+        },
+
+        async installPWA() {
+            if (this.deferredPrompt) {
+                this.deferredPrompt.prompt();
+                await this.deferredPrompt.userChoice;
+                this.deferredPrompt = null;
+                document.getElementById('install-button').classList.remove('show');
+            }
+        },
+
+        updateOnlineStatus() {
+            document.getElementById('header').classList.toggle('offline', !navigator.onLine);
+        },
+
+        addEventListeners() {
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    this.addNewEntry();
+                }
+                if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                    e.preventDefault();
+                    this.openSearch();
+                }
+                if (e.key === 'Escape') {
+                    this.closeSettings();
+                    this.closeAboutModal();
+                    if (this.pendingConfirmation) this.hideConfirmation();
+                    this.closeSearch();
+                }
+                if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('settings-option')) {
+                    e.preventDefault();
+                    e.target.click();
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                const settingsPanel = document.getElementById('settings-panel');
+                const settingsTrigger = document.querySelector('.settings-trigger');
+                if (!settingsPanel.contains(e.target) && !settingsTrigger.contains(e.target)) {
+                    this.closeSettings();
+                }
+                if (e.target.id === 'about-modal') {
+                    this.closeAboutModal();
+                }
+            });
+
+            document.addEventListener('input', (e) => {
+                if (e.target.tagName.toLowerCase() === 'textarea' && e.target.classList.contains('entry-description-edit')) {
+                    this.autoResizeTextarea(e.target);
+                }
+            });
+
+            this.addTouchSupport();
+        },
+
+        addTouchSupport() {
+            const searchPanel = document.getElementById('search-panel');
+            let startX = 0, startY = 0, moveX = 0, moveY = 0, tracking = false;
+            searchPanel.addEventListener('touchstart', (e) => {
+                startX = moveX = e.touches[0].clientX;
+                startY = moveY = e.touches[0].clientY;
+                tracking = true;
+            }, { passive: true });
+            searchPanel.addEventListener('touchmove', (e) => {
+                if (!this.searchOpen || !tracking) return;
+                moveX = e.touches[0].clientX;
+                moveY = e.touches[0].clientY;
+                const deltaX = moveX - startX;
+                const deltaY = Math.abs(moveY - startY);
+                if (deltaX < -50 && deltaY < 30) {
+                    searchPanel.style.transform = 'translateX(' + Math.min(0, deltaX) + 'px)';
+                }
+            }, { passive: true });
+            searchPanel.addEventListener('touchend', () => {
+                if (!this.searchOpen || !tracking) return;
+                const deltaX = moveX - startX;
+                const deltaY = Math.abs(moveY - startY);
+                searchPanel.style.transform = '';
+                if (deltaX < -100 && deltaY < 50) this.closeSearch();
+                tracking = false;
+            }, { passive: true });
+        },
+
+        updateDateInfo() {
+            const now = new Date();
+            const start = new Date(now.getFullYear(), 0, 0);
+            const dayOfYear = Math.floor((now - start) / 86400000);
+            const isLeap = new Date(now.getFullYear(), 1, 29).getDate() === 29;
+            const daysInYear = isLeap ? 366 : 365;
+            document.getElementById('day-of-year').textContent = 'Day ' + dayOfYear;
+            document.getElementById('days-left').textContent = (daysInYear - dayOfYear) + ' days left';
+            document.getElementById('week-number').textContent = 'Week ' + Math.ceil(dayOfYear / 7);
+            document.getElementById('current-date').textContent = now.toLocaleDateString();
+            document.getElementById('current-year').textContent = now.getFullYear();
+        },
+
+        loadYearName() {
+            document.getElementById('year-name').value = this.yearName;
+        },
+
+        saveYearName(name) {
+            const newName = name.trim();
+            if (!newName || newName === this.yearName) {
+                document.getElementById('year-name').value = this.yearName;
+                return;
+            }
+            const previous = this.yearName;
+            this.yearName = newName;
+            try {
+                localStorage.setItem(this.yearNameKey, this.yearName);
+                this.showToast('Year name updated.', 'success');
+            } catch (error) {
+                this.yearName = previous;
+                document.getElementById('year-name').value = previous;
+                this.showToast('Error saving the year name.', 'error');
+            }
+        },
+
+        // --- ENTRY LIST ---
+        renderEntries() {
+            const container = document.getElementById('entries-container');
+            container.innerHTML = '';
+            this.editingEntry = null;
+
+            if (this.entries.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'empty-list';
+                empty.textContent = this.storageReadable ? 'No entries yet. Tap + to add your first memory.' : '';
+                container.appendChild(empty);
+                return;
+            }
+
+            this.entries.forEach((entry, index) => {
+                const entryDiv = document.createElement('div');
+                entryDiv.className = 'entry';
+                entryDiv.setAttribute('data-entry-index', index);
+
+                const timestamp = new Date(entry.timestamp);
+                let timeString = '';
+                if (!isNaN(timestamp.getTime())) {
+                    const opts = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true };
+                    if (timestamp.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+                    timeString = timestamp.toLocaleString('en-US', opts);
+                } else if (entry.timestamp) {
+                    timeString = String(entry.timestamp);
+                }
+
+                const desc = typeof entry.description === 'string' ? entry.description : (entry.description == null ? '' : String(entry.description));
+                const descHtml = desc
+                    ? this.parseMarkdown(desc)
+                    : '<span class="entry-placeholder">Tap to write...</span>';
+
+                entryDiv.innerHTML =
+                    '<div class="entry-title-wrapper">' +
+                        '<input type="text" class="entry-editable entry-title-edit" value="' + this.escapeHtml(entry.title) + '" ' +
+                               'onblur="app.updateEntry(' + index + ', \'title\', this.value)" placeholder="Enter title..." aria-label="Entry title">' +
+                    '</div>' +
+                    '<div class="entry-description-container">' +
+                        '<div class="entry-description-rendered markdown-content" onclick="app.editDescription(' + index + ')" title="Tap to edit">' +
+                            descHtml +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="entry-actions">' +
+                        '<button type="button" class="entry-print-btn" onclick="app.printEntry(' + index + ')" title="Print entry" aria-label="Print entry">⎙ Print</button>' +
+                        '<button type="button" class="entry-delete-btn" onclick="app.deleteEntry(' + index + ')" title="Delete entry" aria-label="Delete entry">Delete</button>' +
+                    '</div>' +
+                    '<div class="entry-timestamp">' + this.escapeHtml(timeString) + '</div>';
+                container.appendChild(entryDiv);
+            });
+        },
+
+        editDescription(entryIndex) {
+            if (this.editingEntry !== null) {
+                this.finishEditingDescription();
+                // finishing re-renders; continue below on the fresh DOM
+            }
+            const entryElement = document.querySelector('[data-entry-index="' + entryIndex + '"]');
+            const entry = this.entries[entryIndex];
+            if (!entryElement || !entry) return;
+            const renderedDiv = entryElement.querySelector('.entry-description-rendered');
+            if (!renderedDiv) return;
+
+            this.editingEntry = entryIndex;
+            const textarea = document.createElement('textarea');
+            textarea.className = 'entry-editable entry-description-edit';
+            textarea.value = typeof entry.description === 'string' ? entry.description : (entry.description == null ? '' : String(entry.description));
+            textarea.placeholder = 'Enter description (supports **bold**, *italic*, # headings, > quotes, [links](url))...';
+            textarea.setAttribute('aria-label', 'Entry description');
+            textarea.onblur = () => this.finishEditingDescription(entryIndex);
+            textarea.onkeydown = (e) => {
+                if (e.key === 'Escape') {
+                    e.stopPropagation();
+                    this.finishEditingDescription(entryIndex);
+                }
+            };
+            const actions = entryElement.querySelector('.entry-actions');
+            if (actions) actions.style.visibility = 'hidden';
+            renderedDiv.replaceWith(textarea);
+            textarea.focus();
+            this.autoResizeTextarea(textarea);
+        },
+
+        finishEditingDescription(entryIndex = this.editingEntry) {
+            if (entryIndex === null || entryIndex === undefined) return;
+            const textarea = document.querySelector('.entry-description-edit');
+            if (textarea && textarea.value !== undefined) {
+                this.updateEntry(entryIndex, 'description', textarea.value);
+            }
+            this.editingEntry = null;
+            this.renderEntries();
+        },
+
+        addNewEntry() {
+            if (!this.storageReadable) {
+                this.showToast('Saving is off because your saved data could not be read.', 'error');
+                return;
+            }
+            const newEntry = {
+                id: Date.now(),
+                title: 'New Entry',
+                description: '',
+                timestamp: new Date().toISOString()
+            };
+            this.entries.unshift(newEntry);
+            this.saveToStorage();
+            this.renderEntries();
+            this.showToast('New entry added.', 'info');
+            setTimeout(() => {
+                const firstTitleInput = document.querySelector('.entry-title-edit');
+                if (firstTitleInput) {
+                    firstTitleInput.focus();
+                    firstTitleInput.select();
+                }
+            }, 100);
+        },
+
+        // Only writes (and says "saved") when the value actually changed.
+        updateEntry(index, field, value) {
+            const entry = this.entries[index];
+            if (!entry) return;
+            const current = entry[field] == null ? '' : entry[field];
+            if (current === value) return;
+            const before = entry[field];
+            const hadField = Object.prototype.hasOwnProperty.call(entry, field);
+            entry[field] = value;
+            if (this.saveToStorage()) {
+                this.showToast('Entry saved.', 'success');
+            } else {
+                if (hadField) entry[field] = before; else delete entry[field];
+            }
+        },
+
+        deleteEntry(index) {
+            const entry = this.entries[index];
+            if (!entry) return;
+            const title = entry.title == null ? '' : String(entry.title);
+            this.showConfirmation(
+                'Are you sure you want to delete "' + title + '"?',
+                () => {
+                    const removed = this.entries.splice(index, 1);
+                    if (!this.saveToStorage()) {
+                        this.entries.splice(index, 0, ...removed);
+                    } else {
+                        this.showToast('Entry deleted.', 'info');
+                    }
+                    this.renderEntries();
+                }
+            );
+        },
+
+        printEntry(index) {
+            const entry = this.entries[index];
+            if (!entry) return;
+            const timestamp = new Date(entry.timestamp);
+            const timeString = isNaN(timestamp.getTime()) ? '' : timestamp.toLocaleString('en-US', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+                hour: 'numeric', minute: '2-digit', hour12: true
+            });
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                this.showToast('Pop-up blocked. Allow pop-ups to print.', 'error');
+                return;
+            }
+            printWindow.document.write(
+                '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>YearLog Entry - ' + this.escapeHtml(entry.title) + '</title>' +
+                '<style>' +
+                "body { font-family: 'Courier New', Courier, monospace; line-height: 1.6; max-width: 800px; margin: 40px auto; padding: 20px; }" +
+                '.header { border-bottom: 2px solid #333; padding-bottom: 20px; margin-bottom: 30px; }' +
+                '.title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }' +
+                '.timestamp { color: #666; font-size: 14px; }' +
+                '.content { margin: 30px 0; min-height: 200px; }' +
+                '.footer { margin-top: 50px; text-align: center; font-size: 12px; color: #666; border-top: 1px solid #ccc; padding-top: 20px; }' +
+                'h1, h2, h3 { margin: 20px 0 10px 0; } h1 { font-size: 20px; } h2 { font-size: 18px; } h3 { font-size: 16px; }' +
+                'blockquote { margin: 15px 0; padding-left: 15px; border-left: 3px solid #ddd; color: #666; font-style: italic; }' +
+                'strong { font-weight: bold; } em { font-style: italic; } a { color: #0066cc; text-decoration: underline; }' +
+                '@media print { body { margin: 0; padding: 20px; } }' +
+                '</style></head><body>' +
+                '<div class="header"><div class="title">' + this.escapeHtml(entry.title) + '</div>' +
+                '<div class="timestamp">' + this.escapeHtml(timeString) + '</div></div>' +
+                '<div class="content">' + this.parseMarkdown(entry.description) + '</div>' +
+                '<div class="footer">Generated from YearLog - Personal Memory Companion</div>' +
+                '</body></html>'
+            );
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => {
+                printWindow.print();
+                printWindow.close();
+            }, 500);
+        },
+
+        clearAllEntries() {
+            this.closeSettings();
+            if (this.entries.length === 0) {
+                this.showToast('There are no entries to clear.', 'error');
+                return;
+            }
+            this.showConfirmation(
+                'Are you sure you want to delete all ' + this.plural(this.entries.length, 'entry').replace('entrys', 'entries') + '? This action cannot be undone.',
+                () => {
+                    const backup = this.entries;
+                    this.entries = [];
+                    if (!this.saveToStorage()) this.entries = backup;
+                    else this.showToast('All entries have been cleared.', 'info');
+                    this.renderEntries();
+                }
+            );
+        },
+
+        // --- SEARCH / BROWSE PANEL ---
+        toggleSearch() {
+            if (this.searchOpen) this.closeSearch(); else this.openSearch();
+        },
+
+        openSearch() {
+            this.searchOpen = true;
+            document.getElementById('search-panel').classList.add('show');
+            document.getElementById('search-backdrop').classList.add('show');
+            this.renderYearOverview();
+            this.renderPreviousYears();
+            this.renderRecentEntries();
+            setTimeout(() => {
+                // Don't pop the phone keyboard over the overview; focus only on wider screens.
+                if (window.innerWidth > 600) document.getElementById('search-input').focus();
+            }, 300);
+        },
+
+        closeSearch() {
+            if (!this.searchOpen) return;
+            this.searchOpen = false;
+            document.getElementById('search-panel').classList.remove('show');
+            document.getElementById('search-backdrop').classList.remove('show');
+            document.getElementById('search-input').value = '';
+            this.showDefaultContent();
+        },
+
+        // Month grid for one year (used for the current year and for each previous year).
+        monthGridHtml(year, isPrev) {
+            const counts = new Array(12).fill(0);
+            const byMonth = Array.from({ length: 12 }, () => []);
+            this.entries.forEach((entry, index) => {
+                const d = new Date(entry.timestamp);
+                if (!isNaN(d.getTime()) && d.getFullYear() === year) {
+                    byMonth[d.getMonth()].push({ entry, index });
+                    counts[d.getMonth()]++;
+                }
+            });
+            return this.MONTHS.map((month, m) => {
+                const key = isPrev ? year + '-' + m : String(m);
+                const expanded = isPrev ? !!this.prevMonthExpanded[key] : !!this.monthExpanded[m];
+                // Previous years: only list months that have entries, to keep the panel short.
+                if (isPrev && counts[m] === 0) return '';
+                const click = isPrev ? 'app.togglePrevMonth(' + year + ', ' + m + ')' : 'app.toggleMonth(' + m + ')';
+                const dataAttr = isPrev ? 'data-prev-month="' + key + '"' : 'data-month="' + m + '"';
+                const listId = isPrev ? 'prev-month-entries-' + key : 'month-entries-' + m;
+                const items = byMonth[m].map(({ entry, index }) => {
+                    const d = new Date(entry.timestamp);
+                    const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                    return '<div class="month-entry-item" role="button" tabindex="0" onclick="app.jumpToEntry(' + index + ')">' +
+                        '<div class="month-entry-title">' + this.escapeHtml(entry.title) + '</div>' +
+                        '<div class="month-entry-date">' + dateStr + '</div>' +
+                        '</div>';
+                }).join('');
+                return '<div class="month-stat-container">' +
+                    '<div class="month-stat ' + (expanded ? 'expanded' : '') + '" role="button" tabindex="0" onclick="' + click + '" ' + dataAttr + '>' +
+                        '<span class="month-name">' + month + '</span>' +
+                        '<span class="month-count">' + counts[m] + '</span>' +
+                    '</div>' +
+                    '<div class="month-entries ' + (expanded ? 'show' : '') + '" id="' + listId + '">' + items + '</div>' +
+                    '</div>';
+            }).join('');
+        },
+
+        renderYearOverview() {
+            const currentYear = new Date().getFullYear();
+            document.getElementById('year-overview-title').textContent = currentYear + ' Year Overview';
+            document.getElementById('month-stats').innerHTML = this.monthGridHtml(currentYear, false);
+        },
+
+        toggleMonth(monthIndex) {
+            this.monthExpanded[monthIndex] = !this.monthExpanded[monthIndex];
+            const stat = document.querySelector('[data-month="' + monthIndex + '"]');
+            const list = document.getElementById('month-entries-' + monthIndex);
+            if (!stat || !list) return;
+            stat.classList.toggle('expanded', this.monthExpanded[monthIndex]);
+            list.classList.toggle('show', this.monthExpanded[monthIndex]);
+        },
+
+        // Previous years: every year other than the current one that has entries, newest first.
+        previousYears() {
+            const currentYear = new Date().getFullYear();
+            const years = new Set();
+            this.entries.forEach((e) => {
+                const y = this.entryYear(e);
+                if (y !== null && y !== currentYear) years.add(y);
+            });
+            return [...years].sort((a, b) => b - a);
+        },
+
+        renderPreviousYears() {
+            const section = document.getElementById('prev-years-section');
+            const years = this.previousYears();
+            if (!years.length) {
+                section.innerHTML = '';
+                return;
+            }
+            const blocks = years.map((year) => {
+                const total = this.entries.filter((e) => this.entryYear(e) === year).length;
+                const open = !!this.prevYearExpanded[year];
+                return '<div class="prev-year-block" id="prev-year-block-' + year + '">' +
+                    '<div class="prev-year-header ' + (open ? 'expanded' : '') + '" role="button" tabindex="0" aria-expanded="' + open + '" onclick="app.togglePrevYear(' + year + ')">' +
+                        '<span>' + year + '<span class="prev-year-entry-count">(' + this.plural(total, 'entry').replace('entrys', 'entries') + ')</span></span>' +
+                        '<span class="prev-year-toggle" aria-hidden="true">▼</span>' +
+                    '</div>' +
+                    '<div class="prev-year-months ' + (open ? 'show' : '') + '" id="prev-year-months-' + year + '">' +
+                        '<div class="month-stats prev-month-stats">' + this.monthGridHtml(year, true) + '</div>' +
+                    '</div>' +
+                    '</div>';
+            }).join('');
+            section.innerHTML = '<h3 class="prev-years-title">Earlier Years</h3>' + blocks;
+        },
+
+        togglePrevYear(year) {
+            this.prevYearExpanded[year] = !this.prevYearExpanded[year];
+            const header = document.querySelector('#prev-year-block-' + year + ' .prev-year-header');
+            const months = document.getElementById('prev-year-months-' + year);
+            if (!header || !months) return;
+            const open = this.prevYearExpanded[year];
+            header.classList.toggle('expanded', open);
+            header.setAttribute('aria-expanded', String(open));
+            months.classList.toggle('show', open);
+        },
+
+        togglePrevMonth(year, monthIndex) {
+            const key = year + '-' + monthIndex;
+            this.prevMonthExpanded[key] = !this.prevMonthExpanded[key];
+            const stat = document.querySelector('[data-prev-month="' + key + '"]');
+            const list = document.getElementById('prev-month-entries-' + key);
+            if (!stat || !list) return;
+            stat.classList.toggle('expanded', this.prevMonthExpanded[key]);
+            list.classList.toggle('show', this.prevMonthExpanded[key]);
+        },
+
+        renderRecentEntries() {
+            const list = document.getElementById('recent-entries-list');
+            const currentYear = new Date().getFullYear();
+            const recent = this.entries
+                .map((entry, index) => ({ entry, index }))
+                .filter(({ entry }) => this.entryYear(entry) === currentYear)
+                .slice(0, 15);
+            if (recent.length === 0) {
+                list.innerHTML = '<div class="no-results">No entries yet this year. Start adding memories!</div>';
+                return;
+            }
+            list.innerHTML = recent.map(({ entry, index }) => {
+                const d = new Date(entry.timestamp);
+                const dateString = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                return '<div class="recent-entry-item" role="button" tabindex="0" onclick="app.jumpToEntry(' + index + ')">' +
+                    '<div class="recent-entry-title">' + this.escapeHtml(entry.title) + '</div>' +
+                    '<div class="recent-entry-date">' + dateString + '</div>' +
+                    '</div>';
+            }).join('');
+        },
+
+        performSearch(query) {
+            const q = query.trim().toLowerCase();
+            if (!q) {
+                this.showDefaultContent();
+                return;
+            }
+            this.hideDefaultContent();
+            this.searchResults = this.entries.map((entry, index) => {
+                const title = String(entry.title == null ? '' : entry.title);
+                const desc = String(entry.description == null ? '' : entry.description);
+                const titleMatch = title.toLowerCase().includes(q);
+                const descMatch = desc.toLowerCase().includes(q);
+                if (titleMatch || descMatch) {
+                    return { entry, index, titleMatch, descMatch, year: this.entryYear(entry) };
+                }
+                return null;
+            }).filter((r) => r !== null);
+            this.renderSearchResults(q);
+        },
+
+        showDefaultContent() {
+            document.getElementById('default-content').style.display = 'block';
+            document.getElementById('search-stats').style.display = 'none';
+            document.getElementById('search-results').style.display = 'none';
+        },
+
+        hideDefaultContent() {
+            document.getElementById('default-content').style.display = 'none';
+            document.getElementById('search-stats').style.display = 'block';
+            document.getElementById('search-results').style.display = 'block';
+        },
+
+        renderSearchResults(query) {
+            const resultsContainer = document.getElementById('search-results');
+            const statsContainer = document.getElementById('search-stats');
+            if (this.searchResults.length === 0) {
+                statsContainer.textContent = 'No results found for "' + query + '"';
+                resultsContainer.innerHTML = '<div class="no-results">No memories found matching your search.</div>';
+                return;
+            }
+            const byYear = {};
+            this.searchResults.forEach((r) => {
+                const y = r.year === null ? 'No date' : r.year;
+                (byYear[y] = byYear[y] || []).push(r);
+            });
+            const years = Object.keys(byYear).sort((a, b) => (parseInt(b) || 0) - (parseInt(a) || 0));
+            statsContainer.textContent = 'Found ' + this.plural(this.searchResults.length, 'result') + ' across ' + this.plural(years.length, 'year');
+            resultsContainer.innerHTML = years.map((year) => {
+                const yr = byYear[year];
+                return '<div class="year-group" data-year="' + this.escapeHtml(year) + '">' +
+                    '<div class="year-header" role="button" tabindex="0" onclick="app.toggleYearGroup(this.parentNode)">' +
+                        '<span>' + this.escapeHtml(year) + ' [' + this.plural(yr.length, 'result') + ']</span>' +
+                        '<span class="year-toggle">▼</span>' +
+                    '</div>' +
+                    '<div class="year-results">' + yr.map((r) => this.renderSearchResultItem(r, query)).join('') + '</div>' +
+                    '</div>';
+            }).join('');
+        },
+
+        renderSearchResultItem(result, query) {
+            const { entry, index } = result;
+            const d = new Date(entry.timestamp);
+            const dateString = isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            const desc = String(entry.description == null ? '' : entry.description);
+            let snippet;
+            if (result.descMatch) {
+                const i = desc.toLowerCase().indexOf(query);
+                const start = Math.max(0, i - 30);
+                const end = Math.min(desc.length, i + query.length + 30);
+                snippet = (start > 0 ? '...' : '') + desc.substring(start, end) + (end < desc.length ? '...' : '');
+            } else {
+                snippet = desc.substring(0, 80) + (desc.length > 80 ? '...' : '');
+            }
+            return '<div class="search-result-item" role="button" tabindex="0" onclick="app.jumpToEntry(' + index + ')">' +
+                '<div class="search-result-title">' + this.highlightSearchTerms(entry.title, query) + '</div>' +
+                '<div class="search-result-snippet">' + this.highlightSearchTerms(snippet, query) + '</div>' +
+                '<div class="search-result-date">' + dateString + '</div>' +
+                '</div>';
+        },
+
+        highlightSearchTerms(text, query) {
+            const escapedText = this.escapeHtml(text);
+            if (!query || !text) return escapedText;
+            // Match on the escaped text's plain form by escaping the query the same way.
+            const regex = new RegExp('(' + this.escapeRegex(this.escapeHtml(query)) + ')', 'gi');
+            return escapedText.replace(regex, '<span class="search-highlight">$1</span>');
+        },
+
+        escapeRegex(string) {
+            return string.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');
+        },
+
+        toggleYearGroup(groupEl) {
+            if (groupEl) groupEl.classList.toggle('collapsed');
+        },
+
+        jumpToEntry(index) {
+            this.closeSearch();
+            setTimeout(() => {
+                const el = document.querySelector('[data-entry-index="' + index + '"]');
+                if (!el) return;
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.classList.add('entry-highlight');
+                setTimeout(() => el.classList.remove('entry-highlight'), 2000);
+            }, 320);
+        },
+
+        // --- CONFIRMATION ---
+        showConfirmation(message, onConfirm, onCancel = null) {
+            const container = document.getElementById('confirmation-container');
+            container.innerHTML =
+                '<div class="confirmation-backdrop show" onclick="app.hideConfirmation()"></div>' +
+                '<div class="confirmation-toast show" role="alertdialog" aria-modal="true">' +
+                    '<div class="confirmation-message">' + this.escapeHtml(message) + '</div>' +
+                    '<div class="confirmation-buttons">' +
+                        '<button type="button" class="confirmation-btn danger" onclick="app.confirmAction()">OK</button>' +
+                        '<button type="button" class="confirmation-btn" onclick="app.hideConfirmation()">Cancel</button>' +
+                    '</div>' +
+                '</div>';
+            this.pendingConfirmation = { onConfirm, onCancel };
+        },
+
+        confirmAction() {
+            const pending = this.pendingConfirmation;
+            this.pendingConfirmation = null;
+            this.clearConfirmationDom();
+            if (pending && pending.onConfirm) pending.onConfirm();
+        },
+
+        hideConfirmation() {
+            const pending = this.pendingConfirmation;
+            this.pendingConfirmation = null;
+            this.clearConfirmationDom();
+            if (pending && pending.onCancel) pending.onCancel();
+        },
+
+        clearConfirmationDom() {
+            const container = document.getElementById('confirmation-container');
+            const backdrop = container.querySelector('.confirmation-backdrop');
+            const toast = container.querySelector('.confirmation-toast');
+            if (backdrop) backdrop.classList.remove('show');
+            if (toast) toast.classList.remove('show');
+            setTimeout(() => { if (!this.pendingConfirmation) container.innerHTML = ''; }, 300);
+        },
+
+        // --- TOASTS ---
+        showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            // Keep at most two toasts so they never pile up over the page.
+            while (container.children.length >= 2) container.removeChild(container.firstChild);
+            const toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => { if (container.contains(toast)) container.removeChild(toast); }, 300);
+            }, 2500);
+        },
+
+        // --- EXPORT & IMPORT ---
+        downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        },
+
+        exportYearArchive() {
+            this.closeSettings();
+            if (this.entries.length === 0) {
+                this.showToast('No entries to export.', 'error');
+                return;
+            }
+            try {
+                const currentYear = new Date().getFullYear();
+                const yearEntries = this.entries.filter((e) => this.entryYear(e) === currentYear);
+                if (yearEntries.length === 0) {
+                    this.showToast('No entries found for current year.', 'error');
+                    return;
+                }
+                const html = this.generateYearArchiveHTML(yearEntries, currentYear);
+                this.downloadBlob(new Blob([html], { type: 'text/html' }), 'YearLog_' + (this.yearName || currentYear) + '_Archive.html');
+                this.showToast('Archive exported: ' + this.plural(yearEntries.length, 'entry').replace('entrys', 'entries'), 'success');
+            } catch (error) {
+                console.error('Export error:', error);
+                this.showToast('Error creating archive. Please try again.', 'error');
+            }
+        },
+
+        generateYearArchiveHTML(entries, year) {
+            const entriesHTML = entries.map((entry) => {
+                const t = new Date(entry.timestamp);
+                const timeString = isNaN(t.getTime()) ? '' : t.toLocaleString('en-US', {
+                    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+                    hour: 'numeric', minute: '2-digit', hour12: true
+                });
+                return '<div class="entry">' +
+                    '<div class="entry-title">' + this.escapeHtml(entry.title) + '</div>' +
+                    '<div class="entry-content">' + this.parseMarkdown(entry.description) + '</div>' +
+                    '<div class="entry-timestamp">' + this.escapeHtml(timeString) + '</div>' +
+                    '</div>';
+            }).join('\n');
+            const name = this.escapeHtml(this.yearName || year);
+            return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' +
+                '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+                '<title>' + name + ' - YearLog Archive</title>\n<style>\n' +
+                "body { font-family: 'Courier New', Courier, monospace; line-height: 1.6; max-width: 800px; margin: 40px auto; padding: 20px; color: #333; }\n" +
+                '.header { text-align: center; border-bottom: 2px solid #dc2626; padding-bottom: 30px; margin-bottom: 40px; }\n' +
+                '.header h1 { font-size: 32px; margin-bottom: 10px; color: #dc2626; }\n' +
+                '.header .subtitle { color: #666; font-size: 16px; }\n' +
+                '.entry { margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid #eee; break-inside: avoid; }\n' +
+                '.entry-title { font-size: 18px; font-weight: bold; margin-bottom: 10px; border-left: 3px solid #dc2626; padding-left: 10px; }\n' +
+                '.entry-content { margin-bottom: 10px; }\n' +
+                '.entry-timestamp { font-size: 12px; color: #999; font-style: italic; }\n' +
+                'blockquote { margin: 10px 0; padding-left: 15px; border-left: 3px solid #ddd; color: #666; font-style: italic; }\n' +
+                'a { color: #0066cc; }\n' +
+                '.footer { margin-top: 40px; text-align: center; font-size: 12px; color: #666; }\n' +
+                '</style>\n</head>\n<body>\n' +
+                '<div class="header"><h1>' + name + '</h1>' +
+                '<div class="subtitle">Personal Memory Archive • ' + entries.length + ' Entries</div>' +
+                '<div class="subtitle">Generated on ' + new Date().toLocaleDateString() + '</div></div>\n' +
+                entriesHTML + '\n' +
+                '<div class="footer">Generated by YearLog - Personal Memory Companion<br>' +
+                '<a href="https://yearlog.vipulanand.in">https://yearlog.vipulanand.in</a></div>\n' +
+                '</body>\n</html>';
+        },
+
+        // Same format as the old app: ID, Title, Description, Timestamp, Date, Year. All years.
+        csvField(value) {
+            return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+        },
+
+        exportToCSV() {
+            this.closeSettings();
+            if (this.entries.length === 0) {
+                this.showToast('No entries to export.', 'error');
+                return;
+            }
+            try {
+                const rows = [['ID', 'Title', 'Description', 'Timestamp', 'Date', 'Year'].join(',')];
+                this.entries.forEach((entry) => {
+                    const t = new Date(entry.timestamp);
+                    const valid = !isNaN(t.getTime());
+                    rows.push([
+                        entry.id == null ? '' : entry.id,
+                        this.csvField(entry.title),
+                        this.csvField(entry.description),
+                        entry.timestamp == null ? '' : entry.timestamp,
+                        this.csvField(valid ? t.toLocaleDateString() : ''),
+                        valid ? t.getFullYear() : ''
+                    ].join(','));
+                });
+                const currentYear = new Date().getFullYear();
+                this.downloadBlob(new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' }),
+                    'YearLog_' + (this.yearName || currentYear) + '_' + currentYear + '.csv');
+                this.showToast('CSV exported: ' + this.plural(this.entries.length, 'entry').replace('entrys', 'entries'), 'success');
+            } catch (error) {
+                console.error('CSV export error:', error);
+                this.showToast('Error creating CSV. Please try again.', 'error');
+            }
+        },
+
+        triggerImport() {
+            this.closeSettings();
+            document.getElementById('csv-import').click();
+        },
+
+        importFromCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (!file.name.toLowerCase().endsWith('.csv')) {
+                this.showToast('Please select a valid CSV file.', 'error');
+                event.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    this.parseAndImportCSV(String(e.target.result));
+                } catch (error) {
+                    console.error('Import error:', error);
+                    this.showToast('Error reading file. Please try again.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        },
+
+        // RFC 4180 style parser over the whole text: quoted fields may contain commas,
+        // doubled quotes and line breaks. Returns array of records (arrays of strings).
+        parseCSV(text) {
+            if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+            const records = [];
+            let record = [];
+            let field = '';
+            let inQuotes = false;
+            let quoted = false;
+            const endField = () => { record.push({ value: field, quoted }); field = ''; quoted = false; };
+            const endRecord = () => { endField(); records.push(record); record = []; };
+            for (let i = 0; i < text.length; i++) {
+                const c = text[i];
+                if (inQuotes) {
+                    if (c === '"') {
+                        if (text[i + 1] === '"') { field += '"'; i++; }
+                        else inQuotes = false;
+                    } else {
+                        field += c;
+                    }
+                } else if (c === '"' && field === '') {
+                    inQuotes = true;
+                    quoted = true;
+                } else if (c === ',') {
+                    endField();
+                } else if (c === '\n') {
+                    endRecord();
+                } else if (c === '\r') {
+                    if (text[i + 1] === '\n') i++;
+                    endRecord();
+                } else {
+                    field += c;
+                }
+            }
+            if (field !== '' || record.length > 0 || quoted) endRecord();
+            return { records, unterminatedQuote: inQuotes };
+        },
+
+        parseImportDate(value) {
+            const v = String(value || '').trim();
+            if (!v) return null;
+            let d = new Date(v);
+            if (!isNaN(d.getTime())) return d;
+            let m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (m) { d = new Date(+m[3], +m[1] - 1, +m[2]); if (!isNaN(d.getTime())) return d; }
+            m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})$/);
+            if (m) { d = new Date(2000 + +m[3], +m[1] - 1, +m[2]); if (!isNaN(d.getTime())) return d; }
+            return null;
+        },
+
+        parseAndImportCSV(csvContent) {
+            if (!this.storageReadable) {
+                this.showToast('Import is off because your saved data could not be read.', 'error');
+                return;
+            }
+            const { records, unterminatedQuote } = this.parseCSV(csvContent);
+            const isBlank = (rec) => rec.every((f) => f.value.trim() === '');
+            const nonBlank = records.filter((r) => !isBlank(r));
+            if (nonBlank.length < 2) {
+                this.showToast('CSV file appears to be empty.', 'error');
+                return;
+            }
+            const headers = nonBlank[0].map((f) => f.value.trim());
+            const lower = headers.map((h) => h.toLowerCase());
+            const exact = (names) => lower.findIndex((h) => names.includes(h));
+            const loose = (terms) => lower.findIndex((h) => terms.some((t) => h.includes(t)));
+
+            const idIndex = exact(['id']) !== -1 ? exact(['id']) : -1;
+            let titleIndex = exact(['title', 'name', 'subject']);
+            if (titleIndex === -1) titleIndex = loose(['title', 'name', 'subject']);
+            // Prefer a real timestamp column; fall back to a date column.
+            let tsIndex = exact(['timestamp']);
+            if (tsIndex === -1) tsIndex = loose(['timestamp']);
+            const dateIndex = exact(['date']);
+            if (tsIndex === -1) tsIndex = dateIndex !== -1 ? dateIndex : loose(['date', 'time', 'created']);
+            let descIndex = exact(['description', 'content', 'body', 'text']);
+            if (descIndex === -1) descIndex = loose(['description', 'content', 'body', 'text']);
+
+            if (titleIndex === -1) {
+                this.showToast('No title column found. Available columns: ' + headers.join(', '), 'error');
+                return;
+            }
+            if (tsIndex === -1) {
+                this.showToast('No timestamp/date column found. Available columns: ' + headers.join(', '), 'error');
+                return;
+            }
+
+            const imported = [];
+            let skippedRows = 0;
+            let datedToday = 0;
+            const dataRows = nonBlank.slice(1);
+            dataRows.forEach((rec, i) => {
+                const val = (idx) => (idx !== -1 && rec[idx] ? rec[idx].value : '');
+                const title = val(titleIndex).trim();
+                const description = descIndex !== -1 ? val(descIndex) : '';
+                if (!title && !description.trim()) { skippedRows++; return; }
+
+                let tsRaw = val(tsIndex).trim();
+                let d = this.parseImportDate(tsRaw);
+                if (!d && dateIndex !== -1 && dateIndex !== tsIndex) d = this.parseImportDate(val(dateIndex));
+                let timestamp;
+                if (d) {
+                    // Keep the original ISO timestamp text exactly when it is valid.
+                    timestamp = /^\d{4}-\d{2}-\d{2}T/.test(tsRaw) && !isNaN(new Date(tsRaw).getTime()) ? tsRaw : d.toISOString();
+                } else {
+                    timestamp = new Date().toISOString();
+                    datedToday++;
+                }
+
+                const idRaw = val(idIndex).trim();
+                let id;
+                if (idRaw && /^-?\d+$/.test(idRaw) && Number.isSafeInteger(Number(idRaw))) id = Number(idRaw);
+                else if (idRaw) id = idRaw;
+                else id = Date.now() + i + 1;
+
+                imported.push({ id, title: title || 'Imported Entry ' + (i + 1), description, timestamp });
+            });
+
+            if (imported.length === 0) {
+                this.showToast('No valid entries found in CSV file (' + this.plural(skippedRows, 'row') + ' skipped).', 'error');
+                return;
+            }
+
+            const existingIds = new Set(this.entries.map((e) => String(e.id)));
+            const usedIds = new Set(existingIds);
+            const fresh = [];
+            let duplicates = 0;
+            imported.forEach((e) => {
+                if (existingIds.has(String(e.id))) { duplicates++; return; }
+                while (usedIds.has(String(e.id))) e.id = Date.now() + Math.floor(Math.random() * 100000);
+                usedIds.add(String(e.id));
+                fresh.push(e);
+            });
+
+            const before = this.entries;
+            this.entries = [...fresh, ...this.entries];
+            if (!this.saveToStorage()) {
+                this.entries = before;
+                return;
+            }
+            this.renderEntries();
+
+            const parts = ['Imported ' + fresh.length + ' of ' + this.plural(dataRows.length, 'row')];
+            if (duplicates) parts.push(duplicates + ' already present');
+            if (skippedRows) parts.push(skippedRows + ' empty skipped');
+            if (datedToday) parts.push(datedToday + ' had no readable date, set to today');
+            if (unterminatedQuote) parts.push('warning: a quote was never closed');
+            this.showToast(parts.join(', '), skippedRows || unterminatedQuote ? 'info' : 'success');
+        },
+
+        // --- SETTINGS / ABOUT ---
+        toggleSettings() {
+            document.getElementById('settings-panel').classList.toggle('show');
+        },
+        closeSettings() {
+            document.getElementById('settings-panel').classList.remove('show');
+        },
+        showAboutModal() {
+            this.closeSettings();
+            document.getElementById('about-modal').classList.add('show');
+        },
+        closeAboutModal() {
+            document.getElementById('about-modal').classList.remove('show');
+        },
+
+        autoResizeTextarea(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
+        }
+    };
+
+    window.app = app;
+    document.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
