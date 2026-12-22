@@ -2,8 +2,8 @@
 // Network-first for everything, so edits show up on the next reload during testing.
 // The cache is only used as an offline fallback. The app's files are cached on install,
 // so it opens offline even after a single visit.
-const CACHE = 'yearlog2-offline-v2';
-const APP_FILES = ['./', './index.html', './manifest.json', './ylg-192.png', './ylg.png', './favicon.ico'];
+const CACHE = 'yearlog2-offline-v3';
+const APP_FILES = ['./', './index.html', './manifest.json', './ylg-192.png', './ylg-wordmark.png', './ylg.png', './favicon.ico'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
